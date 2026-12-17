@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orfeusz-7: terminal SQL</title>
+<meta name="claude:search" content="Tekstowa gra w terminalu ucząca SQL i baz danych do poziomu egzaminu: cztery akty fabularne na opuszczonej stacji kosmicznej, wszystkie ćwiczenia z laboratoriów T-SQL na bazach Northwind, library i joindb (SELECT, GROUP BY, ROLLUP, JOIN, zbiory, podzapytania), pracownia normalizacji i związków, algebra relacji, programowanie T-SQL z procedurami składowanymi oraz test z wykładów z egzaminem próbnym. Działa w przeglądarce na SQLite z tłumaczem T-SQL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=VT323&display=swap">
+<style>
+:root{color-scheme:dark;--fg:#8ef0a6;--hi:#dcffe5;--dim:#4f8f60;--amb:#ffc95c;--err:#ff7a6e;--st:#bfe6cb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 40%,#0b1d12 0%,#050c08 65%,#010302 100%);color:var(--fg);font:16px/1.5 'IBM Plex Mono',ui-monospace,Consolas,monospace;display:flex;flex-direction:column;text-shadow:0 0 6px rgba(120,255,160,.3);overflow:hidden}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px);z-index:5}
+#bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px max(16px,calc((100% - 1000px)/2));border-bottom:1px dashed var(--dim);font:22px/1.2 VT323,monospace;color:var(--hi)}
+#bar span:last-child{color:var(--amb)}
+#out{flex:1;overflow-y:auto;padding:16px max(16px,calc((100% - 1000px)/2)) 8px}
+.ln{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.5em}
+.logo{font:clamp(40px,9vw,72px)/1 VT323,monospace;color:var(--hi);letter-spacing:.08em;margin:12px 0 4px;text-shadow:0 0 14px rgba(140,255,170,.6)}
+.hd{font:28px/1.2 VT323,monospace;color:var(--hi);margin-top:14px}
+.hd2{font:24px/1.2 VT323,monospace;color:var(--amb)}
+.st{color:var(--st)}
+.ai{color:var(--hi)}
+.ex{color:var(--fg);padding-left:2ch}
+.goal{color:var(--amb);border-left:3px solid var(--amb);padding-left:1.5ch;margin:6px 0}
+.dim{color:var(--dim)}
+.err{color:var(--err)}
+.ok{color:var(--hi);font:26px/1.2 VT323,monospace}
+.note{color:var(--amb)}
+.echo{color:var(--hi);margin-top:10px}
+.erdw{overflow-x:auto;margin:6px 0 2px;cursor:zoom-in;border:1px dashed var(--dim);padding:6px;background:rgba(4,14,8,.6)}
+.erdw svg{display:block;max-width:100%;height:auto}.erdw.big{cursor:zoom-out}.erdw.big svg{max-width:none}
+.erd .bx{fill:#06120a;stroke:var(--fg);stroke-width:1}.erd .hdb{fill:rgba(142,240,166,.2);stroke:var(--fg)}
+.erd text{font-family:'IBM Plex Mono',ui-monospace,Consolas,monospace}.erd .tn{fill:var(--hi);font-size:13px;font-weight:600}
+.erd .cn{fill:var(--st);font-size:12px}.erd .cn.pk{fill:var(--hi);font-weight:700;text-decoration:underline}.erd .cn.nn{font-weight:700;fill:var(--hi)}
+.erd .mk{fill:var(--amb);font-size:10px;font-weight:700}.erd .sep{stroke:var(--dim)}
+.erd .rl,.erd .mkl{stroke:var(--fg);stroke-width:1.4;fill:none}.erd .mkc{fill:#050c08;stroke:var(--fg);stroke-width:1.4}
+.erd .tb:hover .bx{stroke:var(--amb);stroke-width:2}
+pre.tbl{margin:4px 0;overflow-x:auto;font:inherit;color:var(--hi);line-height:1.35}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:6px max(16px,calc((100% - 1000px)/2)) 0}
+#chips button{background:transparent;border:1px solid var(--dim);color:var(--fg);font:inherit;font-size:14px;min-height:40px;padding:0 12px;cursor:pointer;text-shadow:inherit}
+#chips button:hover{border-color:var(--fg);color:var(--hi)}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--amb);outline-offset:2px}
+#pr{display:flex;gap:1ch;align-items:flex-start;padding:10px max(16px,calc((100% - 1000px)/2)) max(14px,env(safe-area-inset-bottom))}
+#pr label{color:var(--amb);white-space:nowrap;line-height:1.5}
+#in{flex:1;background:transparent;border:0;color:var(--hi);font:inherit;font-size:16px;line-height:1.5;resize:none;outline:none;caret-color:var(--amb);padding:0;height:1.5em;max-height:40vh;text-shadow:inherit}
+#in:focus-visible{outline:none}
+#edw{flex:1;display:flex;min-width:0}#lnum{display:none;color:var(--dim);text-align:right;padding-right:1ch;white-space:pre;font-size:16px;line-height:1.5;user-select:none}#edw.multi #lnum{display:block}
+#eds{position:relative;flex:1;min-width:0}#hl{position:absolute;inset:0;margin:0;font:inherit;font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;pointer-events:none;color:var(--st)}
+#eds #in{display:block;width:100%;color:transparent;text-shadow:none;white-space:pre-wrap;overflow-wrap:anywhere;position:relative}
+#hl .k{color:var(--hi);font-weight:700}#hl .s{color:var(--amb)}#hl .n{color:#9fd8ff}#hl .v{color:#ffb3e6}#hl .c{color:var(--dim);font-style:italic}#hl .f{color:#c6f7a0}#hl .cm{color:var(--amb);font-weight:700}
+.savebox{width:100%;height:5em;background:#06120a;color:var(--st);border:1px dashed var(--dim);font:12px monospace}
+@media(max-width:600px){#chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}#chips button{flex:0 0 auto;min-height:36px}#bar{font-size:18px}#pr label{display:none}body{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#out{min-width:0;min-height:0}
+.logo,.hd,.hd2,.ok{overflow-wrap:anywhere}
+.logo{font-size:clamp(24px,6vw,48px)}
+.hd{font-size:22px}
+.hd2,.ok{font-size:19px}
+#bar{font-size:14px}
+@media(max-width:680px){#bar{display:block;font-size:12px;padding:5px 10px}#bar span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#out{padding:10px}.logo{font-size:clamp(22px,6vw,32px)}.hd,.hd2{font-size:18px}#chips{flex-wrap:nowrap;overflow:auto}#chips button{flex-shrink:0}}
+</style>
+</head>
+<body>
+<div id="bar"><span id="ttl">ORFEUSZ-7 // ARCHIWUM ZAŁOGI</span><span id="stat">uruchamianie…</span></div>
+<div id="out" aria-live="polite"><div class="ln dim">Zasilanie awaryjne… uruchamianie terminala…</div></div>
+<div id="chips">
+<button data-c="zadanie">zadanie</button><button data-c="podpowiedz">podpowiedź</button><button data-c="tabele">tabele</button><button data-c="diagram">diagram</button><button data-c="dziennik">dziennik</button><button data-c="sciaga">ściąga</button><button data-c="dalej">dalej</button><button data-c="sprawa">archiwa</button><button data-c="profil">profil</button><button data-c="pomoc">pomoc</button>
+</div>
+<div id="pr"><label for="in">ORFEUSZ-7&gt;</label><div id="edw"><div id="lnum" aria-hidden="true"></div><div id="eds"><pre id="hl" aria-hidden="true"></pre><textarea id="in" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Wpisz zapytanie SQL lub komendę"></textarea></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js"></script>
+<script>
